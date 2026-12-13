@@ -7,7 +7,7 @@ authors:
   - family-names: Guo
     given-names: Chengzhen
     affiliation: "Tianhe Match Inc."
-version: 0.2.1
+version: 0.2.2
 date-released: 2026-12-13
 license:
   - MIT
