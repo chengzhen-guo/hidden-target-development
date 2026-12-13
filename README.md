@@ -1,5 +1,7 @@
 # Hidden-Target Development (HTD)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25164214.svg)](https://doi.org/10.5281/zenodo.25164214)
+
 **Keep your own list hidden from the AI agent, and use it to find your blind spots.**
 *Hide the answers, not the bar.*
 
@@ -35,7 +37,8 @@ Update your own list, give the agent at most three sentences of direction, and r
 - A new study on unfamiliar fields with difficulty-calibrated answer keys is under way. The bare baseline
   is about 35%, so the ceiling problem is gone.
 
-Details: [`docs/method-note.pdf`](docs/method-note.pdf).
+Details: [`docs/method-note.pdf`](docs/method-note.pdf), archived with all data at
+[doi.org/10.5281/zenodo.25164214](https://doi.org/10.5281/zenodo.25164214).
 
 ## Try it
 
@@ -59,7 +62,10 @@ future versions of the paper. We will ask you separately before quoting anything
 
 ## Cite
 
-See [`CITATION.cff`](CITATION.cff). A DOI will be added when the first release is archived on Zenodo.
+Method note and data: Guo, C. (2026). *Hidden-Target Development: a method for steering and monitoring autonomous AI agents
+with a hidden target list* (Version 0.1). Zenodo. https://doi.org/10.5281/zenodo.25164214
+
+See also [`CITATION.cff`](CITATION.cff).
 
 ## Licence
 
