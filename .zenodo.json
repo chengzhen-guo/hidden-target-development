@@ -1,0 +1,16 @@
+{
+  "upload_type": "software",
+  "title": "hit-the-target: a Claude skill for Hidden-Target Development (HTD)",
+  "creators": [
+    {
+      "name": "Guo, Chengzhen",
+      "affiliation": "Tianhe Match Inc."
+    }
+  ],
+  "description": "<p>A Claude skill for Hidden-Target Development (HTD): a concept-stage method for solo builders working with AI agents in unfamiliar fields. Keep your own list of what matters hidden from the agent, score its output against the list, and use the findings beyond your list to see your blind spots. Works in the Claude apps (two-chat mode) and in Claude Code (subagents). Concept stage; early evidence is mixed; feedback welcome via the repository's Trial report issues.</p>",
+  "access_right": "open",
+  "license": "mit",
+  "keywords": ["Hidden-Target Development", "HTD", "AI agents", "Claude skill", "solo founder", "blind spots", "hidden rubric"],
+  "language": "eng",
+  "notes": "Code under the MIT License; text, templates and documents under CC BY 4.0. Copyright Tianhe Match Inc."
+}
