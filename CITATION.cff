@@ -12,6 +12,7 @@ date-released: 2026-12-13
 license:
   - MIT
   - CC-BY-4.0
+doi: 10.5281/zenodo.25164829
 repository-code: "https://github.com/chengzhen-guo/hidden-target-development"
 keywords:
   - AI agents

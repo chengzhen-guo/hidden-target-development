@@ -1,6 +1,7 @@
 # Hidden-Target Development (HTD)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25164214.svg)](https://doi.org/10.5281/zenodo.25164214)
+[![Method note DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25164214.svg)](https://doi.org/10.5281/zenodo.25164214)
+[![Skill DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25164829.svg)](https://doi.org/10.5281/zenodo.25164829)
 
 **Keep your own list hidden from the AI agent, and use it to find your blind spots.**
 *Hide the answers, not the bar.*
@@ -64,6 +65,9 @@ future versions of the paper. We will ask you separately before quoting anything
 
 Method note and data: Guo, C. (2026). *Hidden-Target Development: a method for steering and monitoring autonomous AI agents
 with a hidden target list* (Version 0.1). Zenodo. https://doi.org/10.5281/zenodo.25164214
+
+Skill (all versions): Guo, C. (2026). *hit-the-target: a Claude skill for Hidden-Target Development (HTD)*.
+Zenodo. https://doi.org/10.5281/zenodo.25164829
 
 See also [`CITATION.cff`](CITATION.cff).
 
