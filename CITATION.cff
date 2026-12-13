@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use or discuss HTD, please cite it as below."
+title: "Hidden-Target Development (HTD): steering AI agents with a hidden target list"
+abstract: "A concept-stage method for solo builders working with AI agents in unfamiliar fields: keep your own list of what matters hidden from the agent, score its output against the list, and use findings beyond the list to see your blind spots. Includes a Claude skill and method notes."
+type: software
+authors:
+  - family-names: Guo
+    given-names: Chengzhen
+    affiliation: "Tianhe Match Inc."
+version: 0.2.0
+date-released: 2026-12-13
+license:
+  - MIT
+  - CC-BY-4.0
+repository-code: "https://github.com/chengzhen-guo/hidden-target-development"
+keywords:
+  - AI agents
+  - evaluation
+  - hidden rubric
+  - solo founder
+  - Claude skill

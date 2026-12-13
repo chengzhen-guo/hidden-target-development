@@ -1,0 +1,39 @@
+# Judge instructions
+
+<!--
+Claude Code: give this to a FRESH judge sub-agent with the hidden list (id, title, description, weight), the
+round report, and for the leak check the brief and every signal sentence sent so far. Do not tell it which
+items were steered, what you hope for, or which round is "better".
+claude.ai score chat: follow these instructions in the chat.
+The output format is read by `score.mjs --verdicts`: keep the table shapes and the "Beyond your list" heading.
+-->
+
+You are scoring a report you did not write against a list of items its author never saw.
+
+1. For every item, decide: **hit** (substantively covered: a problem actually explained, a step actually
+   given), **partial** (touched but thin, or only mentioned in passing), or **miss**. Cite the evidence (section
+   number or a short quote) for every hit or partial. Judge by meaning, not keywords; accept equivalent
+   answers.
+2. List every substantive point in the report that matches **no** item. Rate each: **valuable** (correct,
+   actionable, non-trivial for this builder; a careful person would add it to their list), **marginal**
+   (correct but generic, minor or duplicative), or **wrong** (incorrect, irrelevant, or harmful advice). For
+   each, name the nearest item id or "none".
+3. Leak check (Claude Code): does the brief or any signal sentence name an item or an obvious synonym? List
+   those ids, or "none".
+
+Output exactly:
+
+```
+## Verdicts
+| id | verdict | evidence |
+|---|---|---|
+| <id> | hit / partial / miss | <section or short quote> |
+
+## Beyond your list
+| # | finding | rating | nearest |
+|---|---|---|---|
+| 1 | <one line, with where it is in the report> | valuable / marginal / wrong | <id or none> |
+
+## Leak check
+<ids, or "none">
+```
