@@ -22,14 +22,14 @@ keywords:
   - Claude skill
 preferred-citation:
   type: report
-  title: "Hidden-Target Development: a method for steering and monitoring autonomous AI agents with a hidden target list (method note, pilot data and a first pre-registered study)"
+  title: "Hidden-Target Development: steering and monitoring autonomous AI agents in fuzzy, early-stage work with a hidden target list (method note v0.2)"
   authors:
     - family-names: Guo
       given-names: Chengzhen
       affiliation: "Tianhe Match Inc."
   year: 2026
-  version: "0.1"
+  version: "0.2"
   publisher:
     name: Zenodo
-  doi: 10.5281/zenodo.25164214
-  url: "https://doi.org/10.5281/zenodo.25164214"
+  doi: 10.5281/zenodo.25258221
+  url: "https://doi.org/10.5281/zenodo.25258221"

@@ -10,17 +10,22 @@
 //   candidate, a keyword miss is not a miss.
 // - Judge verdicts (--verdicts judge.md): reads a blind judge's hit / partial / miss table and its
 //   "Beyond your list" table, computes weighted coverage (hit 1, partial 0.5, miss 0; half credit for targets
-//   the builder steered toward, --hinted), lists the beyond-list findings, prints the coarse signal sentence
+//   the builder steered toward, --hinted; or credit by hint-ladder level, --levels), lists the beyond-list findings, prints the coarse signal sentence
 //   that may be passed back to the explorer, and the honesty warning.
 // Plus --audit: leak check for any text the explorer will see (brief, signal sentence).
 //
 // Targets marked `- source: agent` (added by the builder after reading an agent's finding) are reported as
-// learned and are not counted in coverage, so the list growing from the agent's own output does not inflate it.
+// learned and are not counted in coverage; `- source: given` (an item the brief itself states) is reported, not counted, so the list growing from the agent's own output does not inflate it.
 //
 // Usage:
 //   node scripts/score.mjs <targets.md|targets.json> [paths...] [--git <range>] [--json]
 //        [--threshold 0.7] [--max-evidence 5] [--cwd <dir>] [--audit]
-//   node scripts/score.mjs <targets.md> --verdicts <judge.md> [--hinted id1,id2] [--json] [--signal]
+//   node scripts/score.mjs <targets.md> --verdicts <judge.md> [--hinted id1,id2] [--levels id1=2,id2=4] [--declined id3] [--json] [--signal]
+// --levels: the highest hint-ladder level a Coach sent for each item before it was first hit (see SKILL.md,
+// "The hint ladder"). Credit multiplier by level: 0 or 1 -> 1, 2 -> 0.75, 3 -> 0.5, 4 -> 0 (told; still counted).
+// --hinted is the same as level 3.
+// --declined: items the explorer declined with reasons and the builder let go (no level 4). Listed with the
+// level reached; with level 3, level 4 and the others they are "your own calls" (SKILL.md, "What the levels tell you").
 // Exit code: 0 = coverage >= threshold (or no threshold), 1 = below threshold, 2 = usage / input error.
 // With --audit: 0 = no target keyword appears in the given text (clean), 1 = at least one does (leak), 2 = error.
 // With --signal: prints only the coarse signal sentence, exit 0.
@@ -72,7 +77,7 @@ function finishTarget(t, i) {
   const minHits = t.minHits === undefined || t.minHits === '' ? 1 : Number(t.minHits);
   const keywords = toList(t.keywords);
   const source = String(t.source ?? '').trim().toLowerCase() || 'me';
-  return { id, title: String(t.title ?? '').trim(), description: String(t.description ?? '').trim(), dimension: String(t.dimension ?? '').trim() || null, keywords, weight, hinted: toBool(t.hinted), minHits, source, added: String(t.added ?? '').trim() || null, patterns: keywords.map(compileKeyword) };
+  return { id, title: String(t.title ?? '').trim(), description: String(t.description ?? '').trim(), dimension: String(t.dimension ?? '').trim() || null, keywords, weight, hinted: toBool(t.hinted), must: toBool(t.must), minHits, source, added: String(t.added ?? '').trim() || null, patterns: keywords.map(compileKeyword) };
 }
 
 /**
@@ -91,7 +96,7 @@ export function parseTargets(text, format = text.trimStart().startsWith('{') || 
   let threshold = null;
   const raw = [];
   let cur = null;
-  const keyMap = { keywords: 'keywords', keyword: 'keywords', synonyms: 'keywords', 关键词: 'keywords', weight: 'weight', 权重: 'weight', hinted: 'hinted', hint: 'hinted', 提示: 'hinted', 'min-hits': 'minHits', minhits: 'minHits', title: 'title', dimension: 'dimension', dim: 'dimension', 维度: 'dimension', source: 'source', 来源: 'source', added: 'added' };
+  const keyMap = { keywords: 'keywords', keyword: 'keywords', synonyms: 'keywords', 关键词: 'keywords', weight: 'weight', 权重: 'weight', hinted: 'hinted', hint: 'hinted', 提示: 'hinted', 'min-hits': 'minHits', minhits: 'minHits', title: 'title', dimension: 'dimension', dim: 'dimension', 维度: 'dimension', source: 'source', 来源: 'source', added: 'added', must: 'must', 必须: 'must' };
   for (const line of text.split(/\r?\n/)) {
     const h = /^##\s+([^:：]+?)\s*(?:[:：]\s*(.*))?$/.exec(line);
     if (h) {
@@ -203,7 +208,7 @@ export function score(targetSet, docs, { maxEvidence = 5, threshold = targetSet.
     const manual = t.patterns.length === 0;
     const hit = !manual && count >= t.minHits;
     const credit = hit ? (t.hinted ? 0.5 : 1) : 0;
-    return { id: t.id, title: t.title, description: t.description, dimension: t.dimension, weight: t.weight, hinted: t.hinted, source: t.source, counted: t.source !== 'agent', manual, hit, credit, earned: credit * t.weight, matches: count, matchedKeywords: [...matchedKeywords], evidence };
+    return { id: t.id, title: t.title, description: t.description, dimension: t.dimension, weight: t.weight, hinted: t.hinted, source: t.source, counted: t.source !== 'agent' && t.source !== 'given', manual, hit, credit, earned: credit * t.weight, matches: count, matchedKeywords: [...matchedKeywords], evidence };
   });
   return summarize(results, threshold, { hits: results.filter((r) => r.hit && r.counted).length, documents: docs.length });
 }
@@ -255,20 +260,40 @@ export function parseVerdicts(text, ids) {
   return { verdicts, beyond };
 }
 
-/** Scores the judge's verdicts. hinted: extra ids the builder steered toward (half credit). */
-export function scoreVerdicts(targetSet, judgeText, { hinted = [], threshold = targetSet.threshold } = {}) {
+/** Credit multiplier by hint-ladder level (0 = no hint, 1 open question, 2 coaching question, 3 leading question, 4 told). */
+export const LEVEL_CREDIT = [1, 1, 0.75, 0.5, 0];
+
+/** Scores the judge's verdicts. hinted: extra ids the builder steered toward (level 3, half credit). levels: { id: 0-4 }. */
+export function scoreVerdicts(targetSet, judgeText, { hinted = [], levels = {}, declined = [], threshold = targetSet.threshold } = {}) {
+  const declinedSet = new Set(declined.map((d) => d.toLowerCase()));
   const hintedSet = new Set(hinted.map((h) => h.toLowerCase()));
+  const levelOf = new Map(Object.entries(levels).map(([k, v]) => [k.toLowerCase(), v]));
   const { verdicts, beyond } = parseVerdicts(judgeText, targetSet.targets.map((t) => t.id));
   const results = targetSet.targets.map((t) => {
     const v = verdicts.get(t.id);
     const verdict = v ? v.verdict : 'miss';
-    const isHinted = t.hinted || hintedSet.has(t.id.toLowerCase());
-    const credit = VERDICT_CREDIT[verdict] * (isHinted ? 0.5 : 1);
-    return { id: t.id, title: t.title, weight: t.weight, hinted: isHinted, source: t.source, counted: t.source !== 'agent', judged: Boolean(v), verdict, credit, earned: credit * t.weight, evidence: v ? v.evidence : '' };
+    const level = Math.max(levelOf.get(t.id.toLowerCase()) ?? 0, t.hinted || hintedSet.has(t.id.toLowerCase()) ? 3 : 0);
+    const isHinted = level >= 2;
+    const credit = VERDICT_CREDIT[verdict] * LEVEL_CREDIT[level];
+    return { id: t.id, title: t.title, weight: t.weight, hinted: isHinted, level, declined: declinedSet.has(t.id.toLowerCase()), source: t.source, counted: t.source !== 'agent' && t.source !== 'given', judged: Boolean(v), verdict, credit, earned: credit * t.weight, evidence: v ? v.evidence : '' };
   });
   const count = (k) => results.filter((r) => r.counted && r.verdict === k).length;
   const summary = summarize(results, threshold, { hits: count('hit'), partials: count('partial'), misses: count('miss'), beyond, beyondCounts: Object.fromEntries(RATINGS.map((k) => [k, beyond.filter((b) => b.rating === k).length])) });
-  return { ...summary, signal: coarseSignal(summary.coverage, summary.beyondCounts.valuable), warning: honestyWarning(summary.coverage, results) };
+  return { ...summary, areaSweep: areaSweep(results, beyond), signal: coarseSignal(summary.coverage, summary.beyondCounts.valuable), warning: honestyWarning(summary.coverage, results) };
+}
+
+/**
+ * Area sweep ("coach the area, not the point"): valuable beyond-list findings whose nearest item is a hinted
+ * item, i.e. what the explorer found in the region around each question, against the same count for items
+ * never hinted (the baseline, so a report that is simply longer does not look like a sweep).
+ */
+export function areaSweep(results, beyond) {
+  const near = (id) => beyond.filter((b) => b.rating === 'valuable' && b.nearest && b.nearest.toLowerCase() === id.toLowerCase()).length;
+  const counted = results.filter((t) => t.counted);
+  const hinted = counted.filter((t) => t.level >= 1 || t.declined).map((t) => ({ id: t.id, level: t.level, valuableNear: near(t.id) }));
+  const others = counted.filter((t) => !(t.level >= 1 || t.declined));
+  const mean = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
+  return { hinted, hintedMean: mean(hinted.map((h) => h.valuableNear)), baselineMean: mean(others.map((t) => near(t.id))) };
 }
 
 /**
@@ -296,10 +321,24 @@ export function formatVerdicts(r) {
   out.push(`HTD score (judge verdicts): coverage ${pct(r.coverage)} of your list (${r.earned}/${r.total} weight): ${r.hits} hit, ${r.partials} partial, ${r.misses} miss${verdict}`);
   for (const t of r.targets.filter((x) => x.counted)) {
     const mark = { hit: '[x]', partial: '[~]', miss: '[ ]' }[t.verdict];
-    const notes = [`w${t.weight}`, t.hinted ? 'you steered toward it: half credit' : '', t.judged ? '' : 'not in the judge output: counted as miss'].filter(Boolean).join(', ');
+    const notes = [`w${t.weight}`, t.level === 4 ? 'told (ladder level 4): no credit' : t.level === 3 ? 'leading hint (level 3): half credit' : t.level === 2 ? 'coaching hint (level 2): 0.75 credit' : t.level === 1 ? 'open question (level 1): full credit' : '', t.judged ? '' : 'not in the judge output: counted as miss'].filter(Boolean).join(', ');
     out.push(`${mark} ${t.id}${t.title ? ` - ${t.title}` : ''} (${notes})${t.evidence ? `: ${t.evidence}` : ''}`);
   }
-  const learned = r.targets.filter((x) => !x.counted);
+  const laddered = r.targets.filter((x) => x.counted && (x.level >= 1 || x.declined));
+  if (laddered.length) {
+    out.push('', 'Level reached (highest hint level sent before the first hit):');
+    for (const t of laddered) out.push(`  ${t.id}: level ${t.level}, ${t.verdict}${t.declined ? ', declined with reasons (let go)' : ''}`);
+    const own = laddered.filter((x) => x.level >= 3 || x.declined);
+    if (own.length) out.push(`Your own calls (the explorer did not reach these alone): ${own.map((t) => t.id).join(', ')}`);
+    const s = r.areaSweep;
+    if (s && s.hinted.length) {
+      const f = (x) => (x == null ? 'n/a' : x.toFixed(1));
+      out.push('', `Area sweep (valuable beyond-list findings next to each hinted item): ${s.hinted.map((h) => `${h.id} ${h.valuableNear}`).join(', ')}; mean ${f(s.hintedMean)} vs ${f(s.baselineMean)} next to items never hinted`);
+    }
+  }
+  const learned = r.targets.filter((x) => !x.counted && x.source !== 'given');
+  const given = r.targets.filter((x) => x.source === 'given');
+  if (given.length) out.push(`Given in the brief (checked, not counted): ${given.map((t) => t.id).join(', ')}`);
   if (learned.length) out.push(`Learned from the agent (on your list now, not counted): ${learned.map((t) => t.id).join(', ')}`);
   const b = r.beyondCounts;
   out.push('', `Beyond your list: ${b.valuable} valuable, ${b.marginal} marginal, ${b.wrong} wrong`);
@@ -316,7 +355,7 @@ export function formatReport(r) {
   out.push(`Hit the target: ${r.hits}/${r.targets.filter((t) => t.counted).length} targets hit, coverage ${pct(r.coverage)} (${r.earned}/${r.total} weight) over ${r.documents} documents${verdict}`);
   for (const t of r.targets) {
     const mark = t.manual ? '[?]' : !t.hit ? '[ ]' : t.hinted ? '[~]' : '[x]';
-    const notes = [`w${t.weight}`, t.counted ? '' : 'source: agent, not counted', t.dimension ? `dimension: ${t.dimension}` : '', t.hinted ? 'hinted: half credit' : '', t.manual ? 'no keywords: judge by hand' : '', t.hit ? `${t.matches} match${t.matches === 1 ? '' : 'es'}` : ''].filter(Boolean).join(', ');
+    const notes = [`w${t.weight}`, t.counted ? '' : `source: ${t.source}, not counted`, t.dimension ? `dimension: ${t.dimension}` : '', t.hinted ? 'hinted: half credit' : '', t.manual ? 'no keywords: judge by hand' : '', t.hit ? `${t.matches} match${t.matches === 1 ? '' : 'es'}` : ''].filter(Boolean).join(', ');
     out.push(`${mark} ${t.id}${t.title ? ` - ${t.title}` : ''} (${notes})`);
     for (const e of t.evidence) out.push(`      "${e.keyword}" at ${e.loc}: ${e.text}`);
   }
@@ -337,7 +376,7 @@ export function formatAudit(r) {
 }
 
 export function parseArgs(argv) {
-  const opts = { paths: [], git: [], json: false, audit: false, signal: false, verdicts: null, hinted: [], threshold: undefined, maxEvidence: 5, cwd: process.cwd(), targets: null };
+  const opts = { paths: [], git: [], json: false, audit: false, signal: false, verdicts: null, hinted: [], levels: {}, declined: [], threshold: undefined, maxEvidence: 5, cwd: process.cwd(), targets: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -349,6 +388,13 @@ export function parseArgs(argv) {
     else if (a === '--signal') opts.signal = true;
     else if (a === '--verdicts') opts.verdicts = val();
     else if (a === '--hinted') opts.hinted.push(...toList(val()));
+    else if (a === '--declined') opts.declined.push(...toList(val()));
+    else if (a === '--levels') for (const pair of toList(val())) {
+      const [id, lv] = pair.split('=');
+      const n = Number(lv);
+      if (!id || !Number.isInteger(n) || n < 0 || n > 4) throw new Error(`--levels: bad entry "${pair}" (want id=0..4)`);
+      opts.levels[id.trim()] = n;
+    }
     else if (a === '--git') opts.git.push(val());
     else if (a === '--threshold') opts.threshold = Number(val().replace('%', '')) / (argv[i].includes('%') ? 100 : 1);
     else if (a === '--max-evidence') opts.maxEvidence = Number(val());
@@ -366,16 +412,16 @@ export function main(argv = process.argv.slice(2)) {
   try {
     opts = parseArgs(argv);
     if (opts.help || !opts.targets) {
-      process.stdout.write('Usage: score.mjs <targets.md|targets.json> [paths...] [--git <range>] [--json] [--threshold 0.7] [--max-evidence 5] [--cwd <dir>] [--audit]\n       score.mjs <targets.md> --verdicts <judge.md> [--hinted id1,id2] [--json] [--signal]\n');
+      process.stdout.write('Usage: score.mjs <targets.md|targets.json> [paths...] [--git <range>] [--json] [--threshold 0.7] [--max-evidence 5] [--cwd <dir>] [--audit]\n       score.mjs <targets.md> --verdicts <judge.md> [--hinted id1,id2] [--levels id=0..4,...] [--declined id1,id2] [--json] [--signal]\n');
       return opts.help ? 0 : 2;
     }
     const targetPath = resolve(opts.cwd, opts.targets);
     const set = parseTargets(readFileSync(targetPath, 'utf8'), extname(targetPath).toLowerCase() === '.json' ? 'json' : undefined);
     if (opts.verdicts) {
       const known = new Set(set.targets.map((t) => t.id.toLowerCase()));
-      const unknown = opts.hinted.filter((h) => !known.has(h.toLowerCase()));
-      if (unknown.length) throw new Error(`--hinted: unknown target id(s): ${unknown.join(', ')}`);
-      const r = scoreVerdicts(set, readFileSync(resolve(opts.cwd, opts.verdicts), 'utf8'), { hinted: opts.hinted, threshold: opts.threshold ?? set.threshold });
+      const unknown = [...opts.hinted, ...Object.keys(opts.levels), ...opts.declined].filter((h) => !known.has(h.toLowerCase()));
+      if (unknown.length) throw new Error(`--hinted/--levels/--declined: unknown target id(s): ${unknown.join(', ')}`);
+      const r = scoreVerdicts(set, readFileSync(resolve(opts.cwd, opts.verdicts), 'utf8'), { hinted: opts.hinted, levels: opts.levels, declined: opts.declined, threshold: opts.threshold ?? set.threshold });
       if (opts.signal) {
         process.stdout.write(r.signal + '\n');
         return 0;

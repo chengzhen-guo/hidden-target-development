@@ -1,6 +1,6 @@
 # Hidden-Target Development (HTD)
 
-[![Method note DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25164214.svg)](https://doi.org/10.5281/zenodo.25164214)
+[![Method note DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25164213.svg)](https://doi.org/10.5281/zenodo.25164213)
 [![Skill DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25164829.svg)](https://doi.org/10.5281/zenodo.25164829)
 
 **Keep your own list hidden from the AI agent, and use it to find your blind spots.**
@@ -38,8 +38,24 @@ Update your own list, give the agent at most three sentences of direction, and r
 - A new study on unfamiliar fields with difficulty-calibrated answer keys is under way. The bare baseline
   is about 35%, so the ceiling problem is gone.
 
-Details: [`docs/method-note.pdf`](docs/method-note.pdf), archived with all data at
-[doi.org/10.5281/zenodo.25164214](https://doi.org/10.5281/zenodo.25164214).
+Details: [`docs/method-note.pdf`](docs/method-note.pdf) (version 0.2), archived with all data at
+[doi.org/10.5281/zenodo.25164213](https://doi.org/10.5281/zenodo.25164213) (all versions; v0.1:
+[25164214](https://doi.org/10.5281/zenodo.25164214), v0.2: [25258221](https://doi.org/10.5281/zenodo.25258221)).
+
+## New in method note v0.2 (15 December 2026)
+
+- **Coaching without giving the answer.** An optional Coach asks before it tells, on a four-step
+  **hint ladder** (open question, coaching question, leading question, told), with a leak check on every note
+  and reduced credit for anything found after a hint.
+- **Coach the area, not the point (area sweep).** A coaching question names the region around a missing item,
+  never the item, and asks the agent to sweep the whole region.
+- **Decision card.** The builder decides only at fixed points: once at the start and once per round.
+- **The explorer's "no"** and **owner cost** (decisions and words) as a reported outcome.
+- **Where HTD may apply**, each with its evidence level: unfamiliar trades, first product definition,
+  AI-assisted research, breadth reviews, evaluating agents, learning a new field, creative production with AI.
+- **A first comparison with five published ways of working with coding agents** on a scored programming
+  contest (3 runs each, blind judges). HTD was in the top group and the steadiest, not a clear winner.
+  Exploratory and small.
 
 ## Try it
 
@@ -63,8 +79,9 @@ future versions of the paper. We will ask you separately before quoting anything
 
 ## Cite
 
-Method note and data: Guo, C. (2026). *Hidden-Target Development: a method for steering and monitoring autonomous AI agents
-with a hidden target list* (Version 0.1). Zenodo. https://doi.org/10.5281/zenodo.25164214
+Method note and data: Guo, C. (2026). *Hidden-Target Development: steering and monitoring autonomous AI agents
+in fuzzy, early-stage work with a hidden target list* (Version 0.2). Zenodo. https://doi.org/10.5281/zenodo.25258221
+(all versions: https://doi.org/10.5281/zenodo.25164213)
 
 Skill (all versions): Guo, C. (2026). *hit-the-target: a Claude skill for Hidden-Target Development (HTD)*.
 Zenodo. https://doi.org/10.5281/zenodo.25164829
