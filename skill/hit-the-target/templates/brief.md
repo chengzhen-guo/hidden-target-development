@@ -9,6 +9,9 @@ Do not mention that a hidden list exists.
 
 **What I am building:** <the idea in one or two sentences>
 
+**Where it stands now:** <facts only: what already exists (stock, product, customers, prices, known defects).
+How the builder plans to use them stays hidden.>
+
 **For whom, and where:** <customers or users; country, region or city>
 
 **What I need from this exploration:** <a decision, a plan, a risk check, a launch to-do list...>
@@ -18,6 +21,9 @@ which blind spots to look for.>
 
 **Depth:** <e.g. "This is my main research before I commit money. Wide beats tidy; a missed issue costs more
 than a long report.">
+
+**Must deliver (visible targets, 3 or fewer):** <what the builder requires and does not mind the explorer
+knowing; leave empty if none. Each one narrows the exploration.>
 
 **Limits:** <budget, time, things I will not do>
 

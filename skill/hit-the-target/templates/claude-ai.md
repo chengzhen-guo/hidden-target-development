@@ -84,4 +84,4 @@ not that you are done."
 - Isolation depends on you: nothing technical stops you pasting the list into the wrong chat.
 - The score chat's judge is the same model family as the explorer; spot-check a few verdicts yourself, and
   your verdict wins.
-- No keyword pre-score and no hash lock; if you want those, use Claude Code (`/htd`).
+- No keyword pre-score and no hash lock; if you want those, use Claude Code (`/hit-the-target`).

@@ -25,6 +25,10 @@ You are scoring a report you did not write against a list of items its author ne
    only, never the list.
 4. Leak check (Claude Code): does the brief or any signal sentence name an item or an obvious synonym? List
    those ids, or "none".
+5. Steering (if direction sentences are given): which items does the latest direction point at, by meaning?
+   List the ids with the words that point there, or "none". The builder confirms; those items get half credit.
+   Use the item ids exactly as written in the list, and the words hit / partial / miss and valuable /
+   marginal / wrong (or the builder's language for them) so the scorer can read your tables.
 
 Output exactly:
 
@@ -44,4 +48,7 @@ Output exactly:
 
 ## Leak check
 <ids, or "none">
+
+## Steering
+<ids with the pointing words, or "none">
 ```

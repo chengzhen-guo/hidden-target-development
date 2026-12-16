@@ -14,7 +14,7 @@ Format (read by scripts/score.mjs; on claude.ai a plain list with weights is eno
   ## <id>: <one line: what a good exploration should cover>
   - weight: <1 nice to have, 2 expected (default), 3 a result without it fails>
   - keywords: <optional, for the keyword pre-score: synonyms, comma separated; prefix*; /regex/>
-  - source: <me (default) | brief: a solution moved out of the brief by the brief check; counted like me | agent: added after reading an agent's finding; reported as learned, not counted | given: the final brief states it (a must-have); checked, not counted>
+  - source: <me (default) | talk: sorted from the builder's own free-form words at init; counted like me | brief: a solution moved out of the brief by the brief check; counted like me | agent: added after reading an agent's finding; reported as learned, not counted | given: the final brief states it (a must-have); checked, not counted>
   - added: <optional: the round it was added, e.g. r2>
   - must: <optional: yes if a Coach may, with your yes, finally tell the explorer to do it (hint ladder level 4)>
   <optional: one sentence on what counts as covered>

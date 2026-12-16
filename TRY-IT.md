@@ -12,7 +12,7 @@ Two ways to run it. Start with claude.ai: no setup beyond one upload.
 **Claude Code**
 1. Unzip `hit-the-target.zip`, then copy the `hit-the-target/` folder to `~/.claude/skills/` (all projects) or
    to `<project>/.claude/skills/` (one project). The result must be `~/.claude/skills/hit-the-target/SKILL.md`.
-2. Start a new Claude Code session and type `/htd init`. Node 18+ is needed for `scripts/score.mjs`.
+2. Start a new Claude Code session and type `/hit-the-target`, then "htd init". Node 18+ is needed for `scripts/score.mjs`.
 
 ## Before you start: two habits
 
@@ -77,7 +77,7 @@ skill is published.
 
 ## Claude Code version of the same trial
 
-`/htd init` (give the idea; write your list when asked; it goes to `~/.htd/<project>/<task>/`, outside the
-repository), then `/htd run` once per round, then `/htd report`. The explorer is a separate sub-agent that never
+`/hit-the-target` then "htd init" (talk about the idea; write your list when asked; it goes to `~/.htd/<project>/<task>/`, outside the
+repository), then "htd run" once per round (ask "htd status" any time), then "htd wrap" for one action list. The explorer is a separate sub-agent that never
 receives the list file. A dry walk-through with re-runnable commands is in
 `hit-the-target/examples/toy-run/WALKTHROUGH.md`.

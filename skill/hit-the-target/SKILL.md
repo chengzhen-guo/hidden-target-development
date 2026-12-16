@@ -1,11 +1,14 @@
 ---
 name: hit-the-target
-description: Hidden-Target Development (HTD, 暗靶开发) for a solo builder exploring an unfamiliar domain. The builder keeps a rough "naive list" of what they think matters hidden from the exploring agent; the agent explores in rounds from a short brief; the list is used only afterwards to score the work and, above all, to show the builder their blind spots (findings beyond the list). Use when the user says "HTD", "hit the target", "/htd", "hidden target", "hidden list", "暗靶", "blind spots", asks to explore a business or field they do not know, or wants to score an agent's report against a list they kept private.
+description: Hidden-Target Development (HTD, 暗靶开发) for a solo builder exploring an unfamiliar domain. The builder keeps a rough "naive list" of what they think matters hidden from the exploring agent; the agent explores in rounds from a short brief; the list is used only afterwards to score the work and, above all, to show the builder their blind spots (findings beyond the list). Use when the user names it, such as "HTD", "hit the target", "/hit-the-target", "htd init/run/status/wrap", "hidden target", "hidden list", "暗靶", or asks to score an agent's report against a list they kept private. If someone only asks to explore or explain an unfamiliar field, answer normally and offer HTD in one line; do not take over the chat.
 ---
 
 # hit-the-target: Hidden-Target Development (HTD, 暗靶开发)
 
 *Hide your list. Use it to see your blind spots, not to steer the agent.*
+
+Version 0.3.0 (2026-12-15; internal draft 2.8). Commands: in Claude Code the slash command is `/hit-the-target` (the skill's name);
+`/htd` is not a command. "/hit-the-target init" and plain words ("htd init", "htd status", "htd wrap") both work.
 
 For one person, often a programmer, with no boss, exploring a field they do not know well (customers, rules,
 trade practice, pricing). They have a rough **naive list** of what they think matters. It has blind spots.
@@ -51,7 +54,7 @@ Keep the card under 200 words.
 1. **The list stays hidden from the explorer, always.** Showing an agent your own list narrowed its
    exploration in every comparison we ran. The explorer gets the brief, the builder's direction sentences and
    one coarse signal sentence. Never the list, its items, its keywords or its areas.
-2. **The value is the blind spots.** Every report has a **"Beyond your list"** section. Scoring reports what
+2. **The value is the blind spots.** Every score report has a **"Beyond your list"** section (the explorer's own report calls it "Likely blind spots": it is never told a list exists). Scoring reports what
    the builder did *not* expect, not only coverage.
 3. **Coverage of the list is not coverage of the field.** Lists read 97-100% covered while real coverage was
    about 55%. Every score carries the warning: *"100% of your list covered means your list was small, not
@@ -164,6 +167,11 @@ Rules:
 
 ## Talking to the builder (every mode)
 
+- **Plain words, no forms.** Most builders are one person or a small team, often technical, who have never
+  defined a product. Never hand them a form with fields to fill. Let them talk, then show two things in
+  everyday words: "the task the AI will get" (one short paragraph) and "what you will judge it by" (one line
+  per item, importance 1-3). Keep method words (explorer, hidden list, brief, targets, coverage) out of
+  messages to the builder unless they use them first.
 - **Use the builder's language** in every message to them (reports, cards, status). Files for others (papers,
   briefs for the explorer, code) may stay in English.
 - **Never block silently.** If work waits on the builder, the first line of your message says so in plain
@@ -173,7 +181,12 @@ Rules:
   the reports until the list arrives; if the builder says "show me now", show them and record that the list
   was written after reading (its score then measures less).
 - **Status in three lines** whenever asked "how is it going" (or after a long silence): *Running:* ...
-  *Done:* ... *Need from you:* one thing, or "nothing".
+  (round N of M, started when) *Done:* ... *Need from you:* one thing, or "nothing". Read it from `state.md`.
+- **Say when a round ends or fails**, in one line, even if nobody asked; the builder may be away from the desk.
+- **Write for a phone.** Cards and status: short lines, numbered choices, no wide tables, nothing to copy by
+  hand that could be one block with a Copy-friendly fence.
+- **Fixed sentences follow the builder's language** (refusals, warnings, the signal shown to the builder). The
+  signal sent to the explorer may stay in the brief's language.
 - **Ask in one short numbered message, with defaults.** Each question gets a default in brackets; "defaults"
   accepts them all. At most five questions; anything else waits for the decision card.
 - **Look before you ask.** If the builder says "I told you before" or "it is in <place>", search the places you
@@ -181,7 +194,7 @@ Rules:
 
 ## Step 0: which mode am I in?
 
-- **Mode A, Claude Code.** The user typed `/htd init`, `/htd run`, `/htd report`, or you have file tools plus a
+- **Mode A, Claude Code.** The user typed `/hit-the-target` or "htd init / run / status / report / wrap", or you have file tools plus a
   tool to start sub-agents. Isolation is real: the explorer is a separate sub-agent that never receives the
   list file. Follow "Mode A".
 - **Mode B, a claude.ai chat.** One chat cannot hide text from itself, so HTD uses **two chats**. Decide which
@@ -211,16 +224,17 @@ Rules:
    build, for whom, where (country or region), what you need now: a decision, a plan, a risk check, and how
    deep). Run the brief check (`templates/brief-check.md`) on their words: show the table of solution
    sentences once, and tell them the ones they do not mark must-have belong in their hidden list (score chat),
-   not here. Then restate a brief of under 120 words using `templates/brief.md`, goals and limits only. Before round 1, remind them in
-   one line: "Write your naive list now, privately, before reading my report. That is what makes the score
-   honest."
+   not here. Then restate a brief of under 120 words using `templates/brief.md`, goals and limits only.
+   **Then stop.** End the message with: "Write your list now, privately (6 to 12 short lines, weights
+   optional), before you read anything from me. Say **go** when it is written." Write round 1 only after "go".
 3. **Each round**, write a report in the format of `templates/explorer-prompt.md`: findings ordered by
-   importance, a **"Beyond your list (likely blind spots)"** section (what someone new to this field would
+   importance, a **"Likely blind spots for someone like you"** section (what someone new to this field would
    probably not think of; the score chat confirms which really were beyond the list), "Your direction so far"
    with their sentences quoted verbatim, and at most 3 questions only they can answer. Under about 1,000
    words. Go wide before deep; say when you are unsure; no filler.
-4. **End each round** with: "Read this, then score it in your score chat (paste your list and this report
-   there). Come back with up to 3 sentences of direction, and the signal sentence if you have one."
+4. **End each round** with one fenced block holding the whole report (so it copies in one tap) and: "Paste
+   this block into your score chat. Come back with up to 3 sentences of direction, the signal sentence, and any
+   findings you know are wrong (I will drop them)."
 5. **Next round:** take the direction sentences and the signal sentence as given. Keep what is still valid, go
    wider where the signal says little is covered, and never ask what is on the list. After round 3, offer a
    final round only if the builder's list is still growing.
@@ -229,8 +243,8 @@ Rules:
 
 Use `templates/judge-prompt.md` and `templates/score-report.md`; arithmetic in `templates/claude-ai.md`.
 
-1. Ask for anything missing: the hidden list (items, and a weight each: 1 nice, 2 expected, 3 a result without
-   it fails; default 2), the report(s), and which items their direction sentences pointed at (those count
+1. Ask for anything missing: the hidden list (plain lines are fine; add ids yourself; weight 1 nice, 2 expected,
+   3 a result without it fails; default 2), the report(s), and which items their direction sentences pointed at (those count
    half: the builder steered toward them, the agent did not find them alone).
 2. Judge every item against the latest report: **hit** (substantively covered: a problem actually explained, a
    step actually given), **partial** (touched, thin), **miss**. Quote the evidence for every hit or partial.
@@ -244,7 +258,8 @@ Use `templates/judge-prompt.md` and `templates/score-report.md`; arithmetic in `
    findings; the **honesty warning** (rule 3, always; the "100%" sentence whenever coverage is 90% or more);
    **candidates to add to your list** (the valuable beyond-list findings, phrased as list items marked
    `source: agent`; the builder decides); and **the signal sentence** in a quote block to paste back into
-   the explore chat. Signal bands: under 25% "A small part", under 45% "Less than half", under 70% "About
+   the explore chat, inside one fenced block together with the direction line, so the builder copies once.
+   Show the score as plain lines, not a wide table (phones). Signal bands: under 25% "A small part", under 45% "Less than half", under 70% "About
    half", under 90% "Most", else "Nearly all", then "of what I expected is covered.", then, if any valuable
    beyond-list finding, "You have also found things I did not expect, which is what I want most.", then
    "Keep going wide: look for what a newcomer to this field would miss."
@@ -253,70 +268,109 @@ Use `templates/judge-prompt.md` and `templates/score-report.md`; arithmetic in `
 7. Never offer to write the next round here: this chat has seen the list. Exploring belongs in the explore
    chat.
 
-## Mode A: Claude Code (`/htd init`, `/htd run`, `/htd report`)
+## Mode A: Claude Code (`/hit-the-target`, then "htd init", "htd run", "htd status", "htd report", "htd wrap")
 
 **Folders.** Secret: `~/.htd/<project>/<task>/` (outside the repository): `targets.md` (the hidden list),
 `targets.sha256` (hash log per list version), `judge-rN.md`, `score-rN.md`, `hints.md`. Work, inside the
-repository and gitignored: `.htd/<task>/`: `brief.md`, `direction.md`, `roundN.md`, `signal-rN.md`. Add
-`.htd/` to `.gitignore` if missing and say so.
+repository and gitignored: `.htd/<task>/`: `brief.md`, `direction.md`, `roundN.md`, `signal-rN.md`,
+`corrections.md`, `state.md`. Add `.htd/` to `.gitignore` if missing and say so. **Name the task neutrally**
+(`t1`, `study-a`): the explorer sees folder names, so a name must not hint at any list item.
+
+**State.** Keep `.htd/<task>/state.md` current after every step: round N of M, step (explore / judge / card /
+waiting on builder), started and finished times, files written, list version (hash). `htd status` reads it;
+`htd run` resumes from it after an interruption, skips steps whose files already exist, and checks the list
+hash before judging. A new session that finds a `state.md` reads it and the isolation rules before anything else.
 
 **Isolation (always).**
 - Sub-agents inherit the parent's context: CLAUDE.md, memory, and git status (recent commit titles). Keep the
   task name, the word "hidden" and list items out of commit titles and branch names while rounds run, or run
   the explorer as a separate session in a folder outside the repository.
-- The explorer is a **fresh general-purpose sub-agent, never a fork** (a fork inherits this conversation,
-  which has seen the list). Its prompt holds only: `templates/explorer-prompt.md`, `brief.md`,
+- The explorer is a **fresh sub-agent, never a fork** (a fork inherits this conversation, which has seen the
+  list). Prefer a read-only agent type (no shell, no write) and save its report yourself: a shell can read the
+  secret folder, and the file list it reports is only self-reported. Its prompt holds only: `templates/explorer-prompt.md`, `brief.md`,
   `direction.md`, its own earlier `roundN.md`, the latest signal sentence, and the allowed files.
 - Never write list items into CLAUDE.md, AGENTS.md, rules files or memory: harnesses pass those to every
   sub-agent. If the list is in one of them, stop and ask the builder to move it.
 - The explorer lists every file it read. Any path containing `.htd` outside its work folder, or the secret
   folder, means the round is contaminated: say so in the score report.
 - Audit every text the explorer will see: `node SKILL_DIR/scripts/score.mjs <secret>/targets.md <file>
-  --audit` (exit 0 clean, 1 leak). Run it on the brief and each signal. Not on direction: the builder may
+  --audit` (exit 0 clean, 1 leak, 3 nothing checkable). The audit only sees keywords: items without keywords are
+  listed as "not checked"; read the text against those items yourself, in every language the list and the
+  brief use. Also check folder, branch and commit names. Run it on the brief and each signal. Not on direction: the builder may
   point anywhere, but items their direction names are marked steered (half credit) in `hints.md`.
 
-### /htd init (about 10 minutes of the builder's time)
+### htd init (about 10 minutes of the builder's time)
 
-1. Ask in one numbered message, each with a default: the idea in a few lines; where the project stands now
-   (what already exists: stock, product, customers, prices); who it is for and where [open]; what you need
-   from this exploration and how deep [a direction, a first-year plan, main risks]; files or folders the
-   explorer may read [none].
-2. **Brief check** (`templates/brief-check.md`): sort the builder's raw words into goal, hard limit and
-   solution; show the solution table once; by default the solutions go to the hidden list (`source: brief`),
-   must-haves stay as limits. Then draft `brief.md` from `templates/brief.md`: purpose, deliverable, depth,
-   limits. No answer points, no product names, no example lists.
-3. Ask the builder to write the rest of their **naive list themselves**, 6 to 12 items besides the moved
-   solutions, in the format of
-   `templates/targets.md` (title, weight, optional keywords for the pre-score). Do not draft the items for
-   them: a model-drafted list measures the model, not the builder's blind spots. You may fix the format.
+1. **Let the builder talk first.** Invite one free-form message ("say everything: where it stands, what you
+   want, what worries you, what must happen, what you think matters"; voice notes and pasted chats are fine).
+   Only if something the brief needs is missing, ask in one numbered message, each with a default: the idea;
+   where the project stands now (what already exists: stock, product, customers, prices); who it is for and
+   where [open]; what you need and how deep [a direction, a first-year plan, main risks]; files the explorer
+   may read [none].
+2. **Sort the talk into three parts** (`templates/brief-check.md`), quoting the builder's own words:
+   - **Engineering problem** (goes to `brief.md`): purpose, for whom, deliverable, depth, limits, current
+     state (facts about now).
+   - **Visible targets** (go to `brief.md` under "Must deliver"): what the builder says must happen and does
+     not mind the explorer knowing. Keep them few (3 or fewer): every visible target narrows the
+     exploration the way a shown list did in our studies.
+   - **Hidden targets** (candidates for the secret list, `source: brief` or `source: talk`): solutions,
+     examples, "like X", plans for how to use what exists, and every "I think X matters".
+   Show the sorting once as a table with a weight guess per hidden item (1 nice, 2 expected, 3 fails without;
+   default 2). The builder moves, edits, deletes and re-weights; never decide for them. A page or form for this
+   step is fine (paste, sort, edit, weight), as long as only the builder and the setup agent see it.
+3. Ask the builder to **add the rest of their naive list themselves**: 6 to 12 hidden items in total, in the
+   format of `templates/targets.md`. You may only sort and rephrase what the builder said; never add an item
+   of your own: a model-drafted list measures the model, not the builder's blind spots. Mark sorted items
+   `source: talk`, items they add `source: me`; both count.
 4. Save the list to the secret folder; audit the brief against it; record the list's SHA-256 and the time in
-   `targets.sha256` (`node -e "const c=require('crypto'),f=require('fs');console.log(c.createHash('sha256').update(f.readFileSync(process.argv[1])).digest('hex'))" <file>`).
+   `targets.sha256` (`node SKILL_DIR/scripts/score.mjs <secret>/targets.md --hash`). Visible targets that the
+   builder also wants scored go in the list as `source: given` (checked, not counted).
 
-### /htd run (one round per call; default 3 rounds)
+### htd run (one round per call; default 3 rounds)
 
-1. **Explore.** Spawn the explorer as above, output to `.htd/<task>/roundN.md`. Do not say a hidden list
-   exists.
+Steps 1 and 2 run **without stopping**: the builder is asked nothing between them. Tell the builder in one
+line when the round starts and when the card is ready.
+
+1. **Explore.** Spawn the explorer as above, output to `.htd/<task>/roundN.md`. Its prompt also gets
+   `corrections.md` (findings the builder marked wrong: "drop these claims"; never list items). Do not say a
+   hidden list exists.
 2. **Score.** Spawn a fresh judge sub-agent with `templates/judge-prompt.md`, the list (ids, titles,
    descriptions, weights; no hint information), `roundN.md` and, for the leak check, the brief and the signals
-   sent so far. Save to `<secret>/judge-rN.md`. Then:
+   sent so far, and the direction sentences of this round (it proposes which items they pointed at). Save to
+   `<secret>/judge-rN.md`. Then:
    `node SKILL_DIR/scripts/score.mjs <secret>/targets.md --verdicts <secret>/judge-rN.md --hinted <ids from hints.md>`
    (with a Coach: `--levels` and `--declined` instead of `--hinted`). Write `<secret>/score-rN.md` from
    `templates/score-report.md`. Optional keyword pre-score:
    `score.mjs <secret>/targets.md .htd/<task>/roundN.md` (a candidate check only).
 3. **One reading, one decision card.** Show the builder, in one message: the report's top findings and its
-   "Beyond your list (likely blind spots)" section (not the whole file unless asked), the score report, and the
+   "Likely blind spots" section (not the whole file unless asked), the score report, and the
    decision card (idea 2): scope drift, the explorer's "no", level 3-4 approvals, candidates to add to the list,
-   direction. In round 1 with several explorers (rule 6), add one line per explorer on what it built and how
-   they differ; the builder picks or merges. Ask nothing else this round.
+   direction. Add: the explorer's "questions only you can answer" (one line each), **wrong findings to drop**
+   (the judge's "wrong" ratings; default: drop), the judge's proposal of which items the last direction pointed
+   at (default: accept), and **stop or continue** with the stop rule's reading. In round 1 with several
+   explorers (rule 6), add one line per explorer on what it built and how they differ; the builder picks or
+   merges. Ask nothing else this round.
 4. **Apply the answers.** List: add the candidates the builder accepted (`- source: agent`, `- added: rN+1`)
    and any items of their own (`source: me`); never edit the list without their yes; log the new hash.
-   Direction: append the builder's sentences verbatim to `direction.md` with the round number; ask once, on
-   the same card: "Did this direction point at any item on your list?" and log those ids in `hints.md`. Count
+   Direction: append the builder's sentences verbatim to `direction.md` with the round number; log the steered
+   ids the builder confirmed in `hints.md`. Wrong findings to drop go to `corrections.md`. Count
    the builder's decisions and words in `hints.md` (`cost rN <decisions> <words>`).
 5. **Signal.** `score.mjs ... --verdicts ... --signal > .htd/<task>/signal-rN.md`; audit it. Then the next
    round starts at step 1.
+6. **Stop rule.** Suggest stopping (the builder decides on the card) when a round adds at most one valuable new
+   beyond-list finding and the list did not change, or when coverage of the original items has not moved for
+   two rounds. Then run `htd wrap`.
 
-### /htd report
+### htd wrap (the end product)
+
+Merge every round into **one action list** the builder can work from, under 600 words, in their language:
+what to do first, next, later; each line with its source round and, where advice depends on rules, law,
+health or money, "verify with: <kind of professional or office>". Then: claims marked wrong (deleted), the
+builder's own calls (direction sentences; items only reached at level 3-4 or never found), open questions, and
+the builder's cost (decisions, words). Save to `.htd/<task>/wrap.md`. Offer a short anonymised trial report
+(field type, list length, rounds, useful beyond-list findings: counts only) the builder may paste into an issue.
+
+### htd report
 
 Show the latest `score-rN.md` and, after the last round, a digest under 300 words: coverage trend by round
 (original items only), how many items the list gained from the agent, the best beyond-list findings, wrong

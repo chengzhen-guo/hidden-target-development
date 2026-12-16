@@ -26,13 +26,17 @@
 // --hinted is the same as level 3.
 // --declined: items the explorer declined with reasons and the builder let go (no level 4). Listed with the
 // level reached; with level 3, level 4 and the others they are "your own calls" (SKILL.md, "What the levels tell you").
-// Exit code: 0 = coverage >= threshold (or no threshold), 1 = below threshold, 2 = usage / input error.
-// With --audit: 0 = no target keyword appears in the given text (clean), 1 = at least one does (leak), 2 = error.
+// Exit code: 0 = done, 2 = usage / input error; 1 only when you pass --threshold and coverage is below it.
+// With --audit: 0 = no keyword found (items without keywords are listed as not checked), 1 = leak, 2 = error,
+//   3 = nothing could be checked (no target has keywords).
+// --hash: prints the SHA-256 of the target file and the time (for targets.sha256), exit 0. A leading ~ in paths is expanded.
 // With --signal: prints only the coarse signal sentence, exit 0.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { homedir } from 'node:os';
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'coverage', 'test-results', 'playwright-report', '.pnpm']);
 const BINARY_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.ico', '.pdf', '.zip', '.gz', '.mp4', '.mov', '.mp3', '.wav', '.woff', '.woff2', '.ttf', '.otf', '.db', '.sqlite', '.exe', '.dll']);
@@ -72,7 +76,7 @@ const toBool = (v) => v === true || /^(true|yes|y|1|是)$/i.test(String(v ?? '')
 
 function finishTarget(t, i) {
   const id = String(t.id ?? '').trim() || `target-${i + 1}`;
-  const weight = t.weight === undefined || t.weight === '' ? 1 : Number(t.weight);
+  const weight = t.weight === undefined || t.weight === '' ? 2 : Number(t.weight);
   if (!Number.isFinite(weight) || weight < 0) throw new Error(`target ${id}: weight must be a number >= 0`);
   const minHits = t.minHits === undefined || t.minHits === '' ? 1 : Number(t.minHits);
   const keywords = toList(t.keywords);
@@ -100,7 +104,11 @@ export function parseTargets(text, format = text.trimStart().startsWith('{') || 
   for (const line of text.split(/\r?\n/)) {
     const h = /^##\s+([^:：]+?)\s*(?:[:：]\s*(.*))?$/.exec(line);
     if (h) {
-      cur = { id: h[1], title: h[2] ?? '', desc: [] };
+      let id = h[1], title = h[2] ?? '';
+      // "## H1 Some title" (no colon): take a short code-like first word as the id.
+      const sp = h[2] === undefined && /^([A-Za-z]{0,4}\d+[A-Za-z0-9.-]*|[A-Za-z]+-\d+)\s+(.+)$/.exec(id);
+      if (sp) [id, title] = [sp[1], sp[2]];
+      cur = { id, title, desc: [] };
       raw.push(cur);
       continue;
     }
@@ -223,6 +231,10 @@ function summarize(results, threshold, extra) {
 }
 
 const VERDICT_CREDIT = { hit: 1, partial: 0.5, miss: 0 };
+// Judges may answer in the builder's language: map common words onto hit / partial / miss and the ratings.
+const VERDICT_WORDS = { hit: 'hit', partial: 'partial', miss: 'miss', 命中: 'hit', 部分: 'partial', 部分命中: 'partial', 未命中: 'miss', 未中: 'miss', 遗漏: 'miss', acierto: 'hit', parcial: 'partial', fallo: 'miss' };
+const RATING_WORDS = { valuable: 'valuable', marginal: 'marginal', wrong: 'wrong', 有价值: 'valuable', 一般: 'marginal', 边缘: 'marginal', 错误: 'wrong', valioso: 'valuable', incorrecto: 'wrong' };
+const firstWord = (x) => RATING_WORDS[x.replace(/[`*]/g, '').toLowerCase().split(/[\s:(,;：（，；]/)[0]];
 const RATINGS = ['valuable', 'marginal', 'wrong'];
 const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
 
@@ -235,29 +247,32 @@ export function parseVerdicts(text, ids) {
   const known = new Map(ids.map((id) => [id.toLowerCase(), id]));
   const verdicts = new Map();
   const beyond = [];
+  const unknownIds = [];
   let inBeyond = false;
   for (const line of text.split(/\r?\n/)) {
     const h = /^#{1,6}\s+(.*)$/.exec(line);
     if (h) {
-      inBeyond = /beyond/i.test(h[1]);
+      inBeyond = /beyond|清单之外|列表之外|fuera de/i.test(h[1]);
       continue;
     }
     if (!line.trim().startsWith('|') || /^\s*\|[\s:|-]+\|\s*$/.test(line)) continue;
     const c = cells(line);
-    const id = known.get((c[0] ?? '').replace(/[`*]/g, '').toLowerCase());
-    const v = (c[1] ?? '').replace(/[`*]/g, '').toLowerCase().split(/\s/)[0];
-    if (id && v in VERDICT_CREDIT) {
+    const rawId = (c[0] ?? '').replace(/[`*]/g, '').trim();
+    const id = known.get(rawId.toLowerCase());
+    const v = VERDICT_WORDS[(c[1] ?? '').replace(/[`*]/g, '').toLowerCase().split(/[\s(（]/)[0]];
+    if (id && v) {
       verdicts.set(id, { verdict: v, evidence: c.slice(2).join(' | ') });
       continue;
     }
+    if (!id && v && rawId && !inBeyond) { unknownIds.push(rawId); continue; }
     if (!inBeyond) continue;
-    const r = c.findIndex((x) => RATINGS.includes(x.replace(/[`*]/g, '').toLowerCase().split(/[\s:(,;]/)[0]));
+    const r = c.findIndex((x) => firstWord(x));
     if (r < 1) continue;
-    const rating = c[r].replace(/[`*]/g, '').toLowerCase().split(/[\s:(,;]/)[0];
+    const rating = firstWord(c[r]);
     const finding = c.slice(0, r).filter((x) => !/^#?\d+$/.test(x)).join(' ') || c[0];
-    beyond.push({ finding, rating, note: c[r].slice(rating.length).replace(/^[\s:(,;-]+|\)$/g, ''), nearest: c[r + 1] || null });
+    beyond.push({ finding, rating, note: c[r].replace(/[`*]/g, '').replace(/^\S+/, '').replace(/^[\s:(,;-]+|\)$/g, ''), nearest: c[r + 1] || null });
   }
-  return { verdicts, beyond };
+  return { verdicts, beyond, unknownIds };
 }
 
 /** Credit multiplier by hint-ladder level (0 = no hint, 1 open question, 2 coaching question, 3 leading question, 4 told). */
@@ -268,7 +283,7 @@ export function scoreVerdicts(targetSet, judgeText, { hinted = [], levels = {}, 
   const declinedSet = new Set(declined.map((d) => d.toLowerCase()));
   const hintedSet = new Set(hinted.map((h) => h.toLowerCase()));
   const levelOf = new Map(Object.entries(levels).map(([k, v]) => [k.toLowerCase(), v]));
-  const { verdicts, beyond } = parseVerdicts(judgeText, targetSet.targets.map((t) => t.id));
+  const { verdicts, beyond, unknownIds } = parseVerdicts(judgeText, targetSet.targets.map((t) => t.id));
   const results = targetSet.targets.map((t) => {
     const v = verdicts.get(t.id);
     const verdict = v ? v.verdict : 'miss';
@@ -279,7 +294,7 @@ export function scoreVerdicts(targetSet, judgeText, { hinted = [], levels = {}, 
   });
   const count = (k) => results.filter((r) => r.counted && r.verdict === k).length;
   const summary = summarize(results, threshold, { hits: count('hit'), partials: count('partial'), misses: count('miss'), beyond, beyondCounts: Object.fromEntries(RATINGS.map((k) => [k, beyond.filter((b) => b.rating === k).length])) });
-  return { ...summary, areaSweep: areaSweep(results, beyond), signal: coarseSignal(summary.coverage, summary.beyondCounts.valuable), warning: honestyWarning(summary.coverage, results) };
+  return { ...summary, unknownIds, areaSweep: areaSweep(results, beyond), signal: coarseSignal(summary.coverage, summary.beyondCounts.valuable), warning: honestyWarning(summary.coverage, results) };
 }
 
 /**
@@ -317,7 +332,7 @@ export function honestyWarning(coverage, results = []) {
 
 export function formatVerdicts(r) {
   const out = [];
-  const verdict = r.pass == null ? '' : r.pass ? `  PASS (threshold ${pct(r.threshold)})` : `  FAIL (threshold ${pct(r.threshold)})`;
+  const verdict = r.pass == null ? '' : `  (${r.pass ? 'at or above' : 'below'} the ${pct(r.threshold)} mark you set; a mark is a study setting, not "done")`;
   out.push(`HTD score (judge verdicts): coverage ${pct(r.coverage)} of your list (${r.earned}/${r.total} weight): ${r.hits} hit, ${r.partials} partial, ${r.misses} miss${verdict}`);
   for (const t of r.targets.filter((x) => x.counted)) {
     const mark = { hit: '[x]', partial: '[~]', miss: '[ ]' }[t.verdict];
@@ -340,6 +355,9 @@ export function formatVerdicts(r) {
   const given = r.targets.filter((x) => x.source === 'given');
   if (given.length) out.push(`Given in the brief (checked, not counted): ${given.map((t) => t.id).join(', ')}`);
   if (learned.length) out.push(`Learned from the agent (on your list now, not counted): ${learned.map((t) => t.id).join(', ')}`);
+  if (r.unknownIds && r.unknownIds.length) out.push('', `Check the judge output: rows with ids not on your list were ignored: ${[...new Set(r.unknownIds)].join(', ')}`);
+  const unjudged = r.targets.filter((x) => x.counted && !x.judged);
+  if (unjudged.length === r.targets.filter((x) => x.counted).length && unjudged.length) out.push('', 'Check the judge output: no verdict row matched any id on your list, so everything reads as a miss. Ids must match exactly (e.g. "H1").');
   const b = r.beyondCounts;
   out.push('', `Beyond your list: ${b.valuable} valuable, ${b.marginal} marginal, ${b.wrong} wrong`);
   r.beyond.forEach((x, i) => out.push(`  ${i + 1}. [${x.rating}] ${x.finding}${x.note ? ` (${x.note})` : ''}${x.nearest && x.nearest.toLowerCase() !== 'none' ? `; nearest: ${x.nearest}` : ''}`));
@@ -351,7 +369,7 @@ const pct = (x) => `${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
 
 export function formatReport(r) {
   const out = [];
-  const verdict = r.pass == null ? '' : r.pass ? `  PASS (threshold ${pct(r.threshold)})` : `  FAIL (threshold ${pct(r.threshold)})`;
+  const verdict = r.pass == null ? '' : `  (${r.pass ? 'at or above' : 'below'} the ${pct(r.threshold)} mark you set; a mark is a study setting, not "done")`;
   out.push(`Hit the target: ${r.hits}/${r.targets.filter((t) => t.counted).length} targets hit, coverage ${pct(r.coverage)} (${r.earned}/${r.total} weight) over ${r.documents} documents${verdict}`);
   for (const t of r.targets) {
     const mark = t.manual ? '[?]' : !t.hit ? '[ ]' : t.hinted ? '[~]' : '[x]';
@@ -366,14 +384,20 @@ export function formatReport(r) {
 /** Leak audit: any target whose keywords appear in a text that an executor will see (brief, hint, coach nudge). */
 export function formatAudit(r) {
   const leaked = r.targets.filter((t) => t.hit);
-  if (!leaked.length) return `Leak audit: CLEAN (no keyword of ${r.targets.length} targets found in ${r.documents} documents)\n`;
+  const unchecked = r.targets.filter((t) => t.manual);
+  const note = unchecked.length ? `\nNot checked (no keywords): ${unchecked.map((t) => t.id).join(', ')}. The keyword audit cannot see these items; add keywords (in the text's language too) or read the text yourself for them.` : '';
+  if (!leaked.length && unchecked.length === r.targets.length) return `Leak audit: NOT CHECKED (none of the ${r.targets.length} targets has keywords)${note}\n`;
+  if (!leaked.length) return `Leak audit: CLEAN for ${r.targets.length - unchecked.length} of ${r.targets.length} targets (keywords only; meaning is checked by the judge)${note}\n`;
   const out = [`Leak audit: LEAK (${leaked.length} of ${r.targets.length} targets have keywords in the text; rewrite it, or void those targets)`];
   for (const t of leaked) {
     out.push(`[!] ${t.id}${t.title ? ` - ${t.title}` : ''} (matched: ${t.matchedKeywords.join(', ')})`);
     for (const e of t.evidence) out.push(`      "${e.keyword}" at ${e.loc}: ${e.text}`);
   }
-  return out.join('\n') + '\n';
+  return out.join('\n') + note.replace(/^\n/, '\n') + '\n';
 }
+
+/** Expands a leading ~ (PowerShell 5 passes it to node unexpanded). */
+const expandHome = (p) => (/^~[\/\\]/.test(p) || p === '~' ? join(homedir(), p.slice(1)) : p);
 
 export function parseArgs(argv) {
   const opts = { paths: [], git: [], json: false, audit: false, signal: false, verdicts: null, hinted: [], levels: {}, declined: [], threshold: undefined, maxEvidence: 5, cwd: process.cwd(), targets: null };
@@ -386,7 +410,8 @@ export function parseArgs(argv) {
     if (a === '--json') opts.json = true;
     else if (a === '--audit') opts.audit = true;
     else if (a === '--signal') opts.signal = true;
-    else if (a === '--verdicts') opts.verdicts = val();
+    else if (a === '--hash') opts.hash = true;
+    else if (a === '--verdicts') opts.verdicts = expandHome(val());
     else if (a === '--hinted') opts.hinted.push(...toList(val()));
     else if (a === '--declined') opts.declined.push(...toList(val()));
     else if (a === '--levels') for (const pair of toList(val())) {
@@ -401,8 +426,8 @@ export function parseArgs(argv) {
     else if (a === '--cwd') opts.cwd = resolve(val());
     else if (a === '-h' || a === '--help') opts.help = true;
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
-    else if (!opts.targets) opts.targets = a;
-    else opts.paths.push(a);
+    else if (!opts.targets) opts.targets = expandHome(a);
+    else opts.paths.push(expandHome(a));
   }
   return opts;
 }
@@ -412,10 +437,14 @@ export function main(argv = process.argv.slice(2)) {
   try {
     opts = parseArgs(argv);
     if (opts.help || !opts.targets) {
-      process.stdout.write('Usage: score.mjs <targets.md|targets.json> [paths...] [--git <range>] [--json] [--threshold 0.7] [--max-evidence 5] [--cwd <dir>] [--audit]\n       score.mjs <targets.md> --verdicts <judge.md> [--hinted id1,id2] [--levels id=0..4,...] [--declined id1,id2] [--json] [--signal]\n');
+      process.stdout.write('Usage: score.mjs <targets.md|targets.json> [paths...] [--git <range>] [--json] [--threshold 0.7] [--max-evidence 5] [--cwd <dir>] [--audit]\n       score.mjs <targets.md> --verdicts <judge.md> [--hinted id1,id2] [--levels id=0..4,...] [--declined id1,id2] [--json] [--signal]\n       score.mjs <targets.md> --hash\n');
       return opts.help ? 0 : 2;
     }
     const targetPath = resolve(opts.cwd, opts.targets);
+    if (opts.hash) {
+      process.stdout.write(createHash('sha256').update(readFileSync(targetPath)).digest('hex') + '  ' + new Date().toISOString() + '\n');
+      return 0;
+    }
     const set = parseTargets(readFileSync(targetPath, 'utf8'), extname(targetPath).toLowerCase() === '.json' ? 'json' : undefined);
     if (opts.verdicts) {
       const known = new Set(set.targets.map((t) => t.id.toLowerCase()));
@@ -427,7 +456,7 @@ export function main(argv = process.argv.slice(2)) {
         return 0;
       }
       process.stdout.write(opts.json ? JSON.stringify(r, null, 2) + '\n' : formatVerdicts(r));
-      return r.pass === false ? 1 : 0;
+      return opts.threshold !== undefined && r.pass === false ? 1 : 0;
     }
     if (!opts.paths.length && !opts.git.length) throw new Error('give at least one path or --git <range>');
     if (opts.hinted.length) for (const t of set.targets) if (opts.hinted.some((h) => h.toLowerCase() === t.id.toLowerCase())) t.hinted = true;
@@ -435,10 +464,10 @@ export function main(argv = process.argv.slice(2)) {
     const result = score(set, docs, { maxEvidence: opts.maxEvidence, threshold: opts.threshold ?? set.threshold });
     if (opts.audit) {
       process.stdout.write(opts.json ? JSON.stringify({ leaked: result.targets.filter((t) => t.hit) }, null, 2) + '\n' : formatAudit(result));
-      return result.targets.some((t) => t.hit) ? 1 : 0;
+      return result.targets.some((t) => t.hit) ? 1 : result.targets.every((t) => t.manual) ? 3 : 0;
     }
     process.stdout.write(opts.json ? JSON.stringify(result, null, 2) + '\n' : formatReport(result));
-    return result.pass === false ? 1 : 0;
+    return opts.threshold !== undefined && result.pass === false ? 1 : 0;
   } catch (e) {
     process.stderr.write(`score.mjs: ${e.message}\n`);
     return 2;

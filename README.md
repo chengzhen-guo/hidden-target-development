@@ -65,7 +65,7 @@ step-by-step setup and a 15-minute first trial.
 - **Claude apps (claude.ai, desktop):** download [`hit-the-target.zip`](hit-the-target.zip) (also attached to
   [Releases](../../releases)) and upload it under Settings → Capabilities → Skills. Use two chats:
   one to explore (the brief only), one to score (where you paste your hidden list).
-- **Claude Code:** copy `skill/hit-the-target/` to `~/.claude/skills/hit-the-target/` and run `/htd`.
+- **Claude Code:** copy `skill/hit-the-target/` to `~/.claude/skills/hit-the-target/` and type `/hit-the-target` (the skill's name; `/htd` is not a command), then say "htd init".
   Subagents give real isolation: the explorer never sees your list.
 
 ## Give feedback

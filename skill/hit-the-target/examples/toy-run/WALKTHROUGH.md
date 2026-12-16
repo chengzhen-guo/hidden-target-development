@@ -2,7 +2,7 @@
 
 A fictional solo developer wants a pre-launch review of a newsletter signup page, a field they know little
 about. No model was run: the explorer reports and the judge answers are hand-written stand-ins, so that every
-step of `/htd run` and every `score.mjs` command can be followed and re-run. Run the commands from the skill
+step of `htd run` (start with `/hit-the-target`) and every `score.mjs` command can be followed and re-run. Run the commands from the skill
 folder (`hit-the-target/`). For the claude.ai two-chat version, see `../claude-ai-two-chats/`.
 
 In real use `secret/` is `~/.htd/<project>/<task>/` (outside the repository) and `work/` is `.htd/<task>/`
@@ -17,7 +17,7 @@ In real use `secret/` is `~/.htd/<project>/<task>/` (outside the repository) and
 | `secret/hints.md` | which items the builder's direction pointed at (they count half) |
 | `secret/score-r1.md`, `secret/score-r2.md` | the builder (under 300 words each) |
 
-## 1. `/htd init`
+## 1. `htd init`
 
 The builder gave the idea in three lines; the orchestrator drafted `work/brief.md`. The builder wrote their own
 naive list (10 items, weight 18) without help. It was saved to the secret folder and hashed (v0 in

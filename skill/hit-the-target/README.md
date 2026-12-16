@@ -40,7 +40,7 @@ is statistically established for that scenario yet.
 
 ## Two runtimes
 
-**Claude Code** (`/htd init`, `/htd run`, `/htd report`): real isolation. The explorer is a fresh sub-agent
+**Claude Code** (`/hit-the-target`, then "htd init", "htd run", "htd status", "htd report", "htd wrap"): real isolation. The explorer is a fresh sub-agent
 that never receives the list file; a separate judge sub-agent scores; `scripts/score.mjs` computes coverage,
 the beyond-list summary, the signal and the warning, and audits every text the explorer will see for leaked
 keywords. The list lives outside the repository (`~/.htd/<project>/<task>/`), never in CLAUDE.md, AGENTS.md,
